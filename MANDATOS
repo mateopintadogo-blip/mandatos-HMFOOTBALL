@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HM Football – Generador de Mandatos</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/docx/8.5.0/docx.umd.min.js"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --green: #0f7a45; --green-light: #e8f5ee; --green-hover: #12a05a;
+    --border: #e0e0e0; --bg: #f7f8f9; --card: #ffffff;
+    --text: #1a1a1a; --text-2: #555; --text-3: #888;
+    --radius: 12px; --radius-sm: 8px;
+  }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; padding: 24px 16px 48px; }
+  .container { max-width: 560px; margin: 0 auto; }
+  .header { display: flex; align-items: center; gap: 14px; margin-bottom: 24px; }
+  .logo { width: 44px; height: 44px; border-radius: 50%; background: var(--green); color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 14px; flex-shrink: 0; }
+  .header-text h1 { font-size: 16px; font-weight: 600; }
+  .header-text p  { font-size: 12px; color: var(--text-3); margin-top: 1px; }
+  .lang { display: flex; gap: 8px; margin-bottom: 20px; }
+  .lang button { flex: 1; padding: 8px; border-radius: var(--radius-sm); font-size: 13px; cursor: pointer; transition: all .15s; border: 1.5px solid var(--border); background: var(--card); color: var(--text-3); }
+  .lang button.active { background: var(--green-light); border-color: var(--green); color: var(--green); font-weight: 500; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px 18px; margin-bottom: 14px; }
+  .card.apicard { border-color: #f5a623; background: #fffaf2; }
+  .section-label { font-size: 11px; font-weight: 600; color: var(--text-3); text-transform: uppercase; letter-spacing: .07em; margin-bottom: 14px; display: flex; align-items: center; gap: 8px; }
+  .section-label::after { content:''; flex:1; height:1px; background: var(--border); }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .field { margin-bottom: 12px; }
+  .field:last-child { margin-bottom: 0; }
+  label { display: block; font-size: 12px; color: var(--text-2); margin-bottom: 5px; }
+  input[type=text], input[type=email], input[type=tel], input[type=password] {
+    width: 100%; padding: 9px 12px; border: 1px solid var(--border); border-radius: var(--radius-sm);
+    font-size: 13px; color: var(--text); background: var(--bg); outline: none; transition: border-color .15s;
+  }
+  input:focus { border-color: var(--green); background: #fff; }
+  .apikey-row { display: flex; gap: 8px; align-items: center; }
+  .apikey-row input { flex: 1; }
+  .apikey-toggle { padding: 9px 12px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--bg); cursor: pointer; font-size: 12px; color: var(--text-2); white-space: nowrap; }
+  .apikey-hint { font-size: 11px; color: var(--text-3); margin-top: 6px; line-height: 1.5; }
+  .apikey-hint a { color: var(--green); }
+  .dropzone { border: 1.5px dashed var(--border); border-radius: var(--radius-sm); padding: 14px 8px; text-align: center; cursor: pointer; position: relative; background: var(--bg); min-height: 100px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; transition: border-color .15s, background .15s; }
+  .dropzone.done { border-color: var(--green); border-style: solid; background: var(--green-light); }
+  .dropzone input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; }
+  .dicon { font-size: 22px; color: var(--text-3); }
+  .dropzone.done .dicon { color: var(--green); }
+  .dtitle { font-size: 12px; font-weight: 500; color: var(--text-2); }
+  .dropzone.done .dtitle { color: var(--green); }
+  .dsub { font-size: 11px; color: var(--text-3); }
+  .dname { font-size: 11px; color: var(--green); font-weight: 500; display: none; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .preview-img { max-width: 100%; max-height: 60px; border-radius: 6px; object-fit: cover; margin-top: 4px; display: none; }
+  .btn { width: 100%; padding: 13px; background: var(--green); color: #fff; border: none; border-radius: var(--radius); font-size: 14px; font-weight: 500; cursor: pointer; margin-top: 4px; transition: background .15s; display: flex; align-items: center; justify-content: center; gap: 8px; }
+  .btn:hover:not(:disabled) { background: var(--green-hover); }
+  .btn:disabled { opacity: .6; cursor: not-allowed; }
+  .status { margin-top: 10px; font-size: 12px; text-align: center; line-height: 1.5; color: var(--text-3); min-height: 18px; }
+  .status.err { color: #c0392b; }
+  .status.ok  { color: var(--green); }
+  .steps { display: none; margin-top: 14px; }
+  .steps.visible { display: block; }
+  .step { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: var(--radius-sm); background: var(--card); border: 1px solid var(--border); margin-bottom: 6px; font-size: 13px; color: var(--text-2); }
+  .step .si { font-size: 16px; width: 22px; text-align: center; }
+  .step.done   { border-color: var(--green); background: var(--green-light); color: var(--green); }
+  .step.active { border-color: #f39c12; background: #fef9ec; color: #c87f00; }
+  .step.error  { border-color: #c0392b; background: #fdf0ee; color: #c0392b; }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <div class="header">
+    <div class="logo">HM</div>
+    <div class="header-text">
+      <h1>HM Football Sport Management</h1>
+      <p id="subtitle">Generador de mandatos</p>
+    </div>
+  </div>
+
+  <!-- API Key -->
+  <div class="card apicard">
+    <div class="section-label" id="sec-api">🔑 API Key de Anthropic</div>
+    <div class="field">
+      <label id="l-apikey">Tu clave de API (se guarda solo en este navegador)</label>
+      <div class="apikey-row">
+        <input type="password" id="apiKey" placeholder="sk-ant-api03-...">
+        <button class="apikey-toggle" onclick="toggleKey()">👁 Ver</button>
+      </div>
+      <div class="apikey-hint" id="apikey-hint">
+        Necesitas una API key de Anthropic para leer el documento con IA.
+        <a href="https://console.anthropic.com/settings/keys" target="_blank">Obtener API key →</a>
+        · Tu clave nunca sale de este navegador.
+      </div>
+    </div>
+  </div>
+
+  <div class="lang">
+    <button class="active" id="btn-es" onclick="setLang('es')">Español</button>
+    <button id="btn-en" onclick="setLang('en')">English</button>
+  </div>
+
+  <!-- Doc -->
+  <div class="card">
+    <div class="section-label" id="sec-doc">Documento del jugador</div>
+    <div class="grid2">
+      <div>
+        <label id="l-front">Cara frontal</label>
+        <div class="dropzone" id="zone-front">
+          <input type="file" accept="image/*" id="inp-front" onchange="pickFile('front',this)">
+          <div class="dicon">🪪</div>
+          <div class="dtitle" id="dt-front">Pasaporte / DNI / NIE</div>
+          <div class="dsub" id="ds-front">Toca para subir</div>
+          <div class="dname" id="dn-front"></div>
+          <img class="preview-img" id="prev-front" alt="front">
+        </div>
+      </div>
+      <div>
+        <label id="l-back">Cara trasera</label>
+        <div class="dropzone" id="zone-back">
+          <input type="file" accept="image/*" id="inp-back" onchange="pickFile('back',this)">
+          <div class="dicon">🔄</div>
+          <div class="dtitle" id="dt-back">Cara trasera</div>
+          <div class="dsub" id="ds-back">Opcional — pasaporte</div>
+          <div class="dname" id="dn-back"></div>
+          <img class="preview-img" id="prev-back" alt="back">
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Contact -->
+  <div class="card">
+    <div class="section-label" id="sec-contact">Contacto</div>
+    <div class="field">
+      <label id="l-email">Email del jugador</label>
+      <input type="email" id="playerEmail" placeholder="jugador@email.com">
+    </div>
+    <div class="field">
+      <label id="l-phone">Teléfono del jugador</label>
+      <input type="tel" id="playerPhone" placeholder="+507 6254 9927">
+    </div>
+  </div>
+
+  <!-- Mandate -->
+  <div class="card">
+    <div class="section-label" id="sec-mandate">Mandato</div>
+    <div class="grid2">
+      <div class="field">
+        <label id="l-start">Fecha de inicio</label>
+        <input type="text" id="startDate" placeholder="08/06/2026">
+      </div>
+      <div class="field">
+        <label id="l-end">Fecha de fin</label>
+        <input type="text" id="endDate" placeholder="01/09/2026">
+      </div>
+    </div>
+    <div class="field" style="margin-top:4px;">
+      <label id="l-sign">Fecha de firma</label>
+      <input type="text" id="signDate" placeholder="8 de Junio de 2026">
+    </div>
+    <div class="field">
+      <label id="l-countries">Países de clubs (separados por coma)</label>
+      <input type="text" id="countries" placeholder="JAPÓN, SINGAPUR, INDONESIA">
+    </div>
+  </div>
+
+  <button class="btn" id="genBtn" onclick="generate()">
+    <span>📄</span>
+    <span id="btn-text">Generar mandato</span>
+  </button>
+  <div class="status" id="note">Introduce tu API key, sube el documento y rellena los campos.</div>
+
+  <div class="steps" id="steps">
+    <div class="step" id="step1"><span class="si">⏳</span><span id="s1t">Leyendo documento con IA…</span></div>
+    <div class="step" id="step2"><span class="si">⏳</span><span id="s2t">Generando mandato Word…</span></div>
+    <div class="step" id="step3"><span class="si">⏳</span><span id="s3t">Descargando archivo…</span></div>
+  </div>
+
+</div>
+
+<script>
+let lang = 'es';
+const files = { front: null, back: null };
+const b64s  = { front: null, back: null };
+
+// Persist API key in localStorage
+window.addEventListener('load', () => {
+  const saved = localStorage.getItem('hm_apikey');
+  if (saved) document.getElementById('apiKey').value = saved;
+});
+document.getElementById('apiKey').addEventListener('input', function() {
+  localStorage.setItem('hm_apikey', this.value.trim());
+});
+
+function toggleKey() {
+  const inp = document.getElementById('apiKey');
+  inp.type = inp.type === 'password' ? 'text' : 'password';
+}
+
+function setLang(l) {
+  lang = l;
+  const es = l === 'es';
+  document.getElementById('btn-es').className = es ? 'active' : '';
+  document.getElementById('btn-en').className = es ? '' : 'active';
+  document.getElementById('subtitle').textContent     = es ? 'Generador de mandatos' : 'Mandate generator';
+  document.getElementById('l-apikey').textContent     = es ? 'Tu clave de API (se guarda solo en este navegador)' : 'Your API key (saved only in this browser)';
+  document.getElementById('apikey-hint').innerHTML    = es
+    ? 'Necesitas una API key de Anthropic para leer el documento con IA. <a href="https://console.anthropic.com/settings/keys" target="_blank">Obtener API key →</a> · Tu clave nunca sale de este navegador.'
+    : 'You need an Anthropic API key to read the document with AI. <a href="https://console.anthropic.com/settings/keys" target="_blank">Get API key →</a> · Your key never leaves this browser.';
+  document.getElementById('l-front').textContent     = es ? 'Cara frontal' : 'Front side';
+  document.getElementById('dt-front').textContent    = es ? 'Pasaporte / DNI / NIE' : 'Passport / ID card';
+  document.getElementById('ds-front').textContent    = es ? 'Toca para subir' : 'Tap to upload';
+  document.getElementById('l-back').textContent      = es ? 'Cara trasera' : 'Back side';
+  document.getElementById('dt-back').textContent     = es ? 'Cara trasera' : 'Back side';
+  document.getElementById('ds-back').textContent     = es ? 'Opcional — pasaporte' : 'Optional — passport';
+  document.getElementById('l-email').textContent     = es ? 'Email del jugador' : 'Player email';
+  document.getElementById('l-phone').textContent     = es ? 'Teléfono del jugador' : 'Player phone';
+  document.getElementById('l-start').textContent     = es ? 'Fecha de inicio' : 'Start date';
+  document.getElementById('l-end').textContent       = es ? 'Fecha de fin' : 'End date';
+  document.getElementById('l-sign').textContent      = es ? 'Fecha de firma' : 'Signing date';
+  document.getElementById('l-countries').textContent = es ? 'Países de clubs (separados por coma)' : 'Club countries (comma-separated)';
+  document.getElementById('btn-text').textContent    = es ? 'Generar mandato' : 'Generate mandate';
+  document.getElementById('signDate').placeholder    = es ? '8 de Junio de 2026' : 'June 8th, 2026';
+  document.getElementById('countries').placeholder   = es ? 'JAPÓN, SINGAPUR, INDONESIA' : 'GIBRALTAR, ANDORRA';
+  document.getElementById('s1t').textContent = es ? 'Leyendo documento con IA…' : 'Reading document with AI…';
+  document.getElementById('s2t').textContent = es ? 'Generando mandato Word…' : 'Generating Word mandate…';
+  document.getElementById('s3t').textContent = es ? 'Descargando archivo…' : 'Downloading file…';
+  document.getElementById('note').textContent = es ? 'Introduce tu API key, sube el documento y rellena los campos.' : 'Enter your API key, upload the document and fill in the fields.';
+}
+
+function pickFile(side, inp) {
+  const f = inp.files[0];
+  if (!f) return;
+  files[side] = f;
+  document.getElementById('zone-'+side).classList.add('done');
+  const dn = document.getElementById('dn-'+side);
+  dn.textContent = f.name; dn.style.display = 'block';
+  document.getElementById('ds-'+side).style.display = 'none';
+  const prev = document.getElementById('prev-'+side);
+  prev.src = URL.createObjectURL(f); prev.style.display = 'block';
+  const reader = new FileReader();
+  reader.onload = e => { b64s[side] = e.target.result.split(',')[1]; };
+  reader.readAsDataURL(f);
+}
+
+function stepState(id, state, icon) {
+  const el = document.getElementById(id);
+  el.className = 'step ' + state;
+  el.querySelector('.si').textContent = icon;
+}
+
+async function generate() {
+  const note = document.getElementById('note');
+  note.className = 'status';
+
+  const apiKey = document.getElementById('apiKey').value.trim();
+  if (!apiKey) {
+    note.className = 'status err';
+    note.textContent = lang==='es' ? 'Introduce tu API key de Anthropic primero.' : 'Enter your Anthropic API key first.';
+    return;
+  }
+  if (!files.front) {
+    note.className = 'status err';
+    note.textContent = lang==='es' ? 'Sube la cara frontal del documento.' : 'Upload the document front.';
+    return;
+  }
+  const email     = document.getElementById('playerEmail').value.trim();
+  const phone     = document.getElementById('playerPhone').value.trim();
+  const startDate = document.getElementById('startDate').value.trim();
+  const endDate   = document.getElementById('endDate').value.trim();
+  const signDate  = document.getElementById('signDate').value.trim();
+  const countries = document.getElementById('countries').value.trim();
+
+  if (!email || !phone || !startDate || !endDate || !signDate || !countries) {
+    note.className = 'status err';
+    note.textContent = lang==='es' ? 'Rellena todos los campos.' : 'Fill in all fields.';
+    return;
+  }
+
+  const btn = document.getElementById('genBtn');
+  btn.disabled = true;
+  document.getElementById('steps').classList.add('visible');
+  note.textContent = '';
+
+  stepState('step1','active','🔍');
+  stepState('step2','','⏳');
+  stepState('step3','','⏳');
+
+  let playerData;
+  try {
+    playerData = await extractPlayerData(apiKey);
+    stepState('step1','done','✅');
+  } catch(e) {
+    stepState('step1','error','❌');
+    note.className = 'status err';
+    note.textContent = (lang==='es' ? 'Error leyendo documento: ' : 'Error reading document: ') + e.message;
+    btn.disabled = false;
+    return;
+  }
+
+  stepState('step2','active','⚙️');
+  try {
+    await buildAndDownload(playerData, { email, phone, startDate, endDate, signDate, countries });
+    stepState('step2','done','✅');
+  } catch(e) {
+    stepState('step2','error','❌');
+    note.className = 'status err';
+    note.textContent = (lang==='es' ? 'Error generando Word: ' : 'Error building Word: ') + e.message;
+    btn.disabled = false;
+    return;
+  }
+
+  stepState('step3','done','✅');
+  note.className = 'status ok';
+  note.textContent = lang==='es' ? '✅ Mandato descargado correctamente.' : '✅ Mandate downloaded successfully.';
+  btn.disabled = false;
+}
+
+async function extractPlayerData(apiKey) {
+  const content = [];
+  content.push({ type:'image', source:{ type:'base64', media_type: files.front.type||'image/jpeg', data: b64s.front }});
+  if (b64s.back) content.push({ type:'image', source:{ type:'base64', media_type: files.back.type||'image/jpeg', data: b64s.back }});
+
+  const prompt = `Mira las imágenes del documento de identidad y extrae los datos en JSON.
+Devuelve SOLO JSON válido, sin markdown ni explicación. Usa null si no encuentras un campo.
+
+{
+  "fullName": "Nombre completo tal como aparece",
+  "firstName": "Nombre de pila",
+  "lastName": "Apellidos",
+  "birthDate": "DD/MM/YYYY",
+  "birthCity": "Ciudad de nacimiento",
+  "birthCountry": "País de nacimiento",
+  "nationality": "Nacionalidad",
+  "documentType": "PASAPORTE o DNI o NIE o PASSPORT",
+  "documentNumber": "Número de documento",
+  "documentExpiry": "DD/MM/YYYY o null"
+}`;
+
+  const resp = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'x-api-key': apiKey,
+      'anthropic-version': '2023-06-01',
+      'anthropic-dangerous-direct-browser-ipc': 'true'
+    },
+    body: JSON.stringify({
+      model: 'claude-opus-4-5',
+      max_tokens: 1000,
+      messages: [{ role:'user', content:[...content,{ type:'text', text: prompt }]}]
+    })
+  });
+
+  if (!resp.ok) {
+    const err = await resp.json().catch(()=>({}));
+    throw new Error(err.error?.message || `HTTP ${resp.status}`);
+  }
+  const data = await resp.json();
+  const raw = data.content.map(b=>b.type==='text'?b.text:'').join('').trim();
+  try { return JSON.parse(raw.replace(/```json|```/g,'').trim()); }
+  catch { throw new Error('No se pudo parsear la respuesta de la IA.'); }
+}
+
+async function buildAndDownload(p, f) {
+  if (typeof docx === 'undefined') throw new Error('docx library not loaded');
+  const { Document, Packer, Paragraph, TextRun, AlignmentType, BorderStyle } = docx;
+  const isEs = lang === 'es';
+
+  const par = (text, opts={}) => new Paragraph({
+    alignment: opts.align || AlignmentType.LEFT,
+    spacing: { after: opts.spaceAfter??120, before: opts.spaceBefore??0 },
+    children: [new TextRun({ text, bold:opts.bold||false, size:opts.size||22, font:'Arial', color:opts.color||'000000' })]
+  });
+
+  const bigBold = (text) => new Paragraph({
+    alignment: AlignmentType.CENTER,
+    spacing: { after:200, before:200 },
+    children: [new TextRun({ text, bold:true, size:28, font:'Arial' })]
+  });
+
+  const hr = () => new Paragraph({
+    spacing: { after:160, before:60 },
+    border: { bottom:{ style:BorderStyle.SINGLE, size:6, color:'0f7a45', space:1 }},
+    children: [new TextRun({ text:'', size:4 })]
+  });
+
+  const lbl = (l, v) => new Paragraph({
+    spacing: { after:100 },
+    children: [
+      new TextRun({ text:l+': ', bold:true, size:22, font:'Arial' }),
+      new TextRun({ text:v||'___________', size:22, font:'Arial' })
+    ]
+  });
+
+  const countriesText = f.countries.split(',').map(c=>c.trim()).filter(Boolean).join(', ');
+  const name = p.fullName || '___________';
+  const children = [];
+
+  children.push(bigBold(isEs ? 'MANDATO DE REPRESENTACIÓN' : 'REPRESENTATION MANDATE'));
+  children.push(bigBold('HM FOOTBALL SPORT MANAGEMENT'));
+  children.push(hr());
+
+  children.push(par(isEs?'DATOS DEL JUGADOR':'PLAYER DATA', { bold:true, size:24, spaceAfter:140 }));
+  children.push(lbl(isEs?'Nombre completo':'Full name', p.fullName));
+  children.push(lbl(isEs?'Fecha de nacimiento':'Date of birth', p.birthDate));
+  children.push(lbl(isEs?'Ciudad de nacimiento':'City of birth', p.birthCity));
+  children.push(lbl(isEs?'País de nacimiento':'Country of birth', p.birthCountry));
+  children.push(lbl(isEs?'Nacionalidad':'Nationality', p.nationality));
+  children.push(lbl(isEs?'Tipo de documento':'Document type', p.documentType));
+  children.push(lbl(isEs?'Número de documento':'Document number', p.documentNumber));
+  if (p.documentExpiry) children.push(lbl(isEs?'Caducidad':'Expiry', p.documentExpiry));
+  children.push(hr());
+
+  children.push(par(isEs?'DATOS DE CONTACTO':'CONTACT DETAILS', { bold:true, size:24, spaceAfter:140 }));
+  children.push(lbl('Email', f.email));
+  children.push(lbl(isEs?'Teléfono':'Phone', f.phone));
+  children.push(hr());
+
+  children.push(par(isEs?'TÉRMINOS DEL MANDATO':'MANDATE TERMS', { bold:true, size:24, spaceAfter:140 }));
+  children.push(lbl(isEs?'Fecha de inicio':'Start date', f.startDate));
+  children.push(lbl(isEs?'Fecha de fin':'End date', f.endDate));
+  children.push(lbl(isEs?'Países autorizados':'Authorized countries', countriesText));
+  children.push(hr());
+
+  const body = isEs
+    ? `El jugador ${name}, portador del documento ${p.documentType||''} número ${p.documentNumber||'___'}, otorga mandato exclusivo a HM FOOTBALL SPORT MANAGEMENT para actuar en su nombre en la gestión, negociación y formalización de contratos deportivos con clubs en: ${countriesText}.`
+    : `The player ${name}, holder of document ${p.documentType||''} number ${p.documentNumber||'___'}, hereby grants exclusive mandate to HM FOOTBALL SPORT MANAGEMENT to act on their behalf in the management, negotiation, and execution of sports contracts with clubs in: ${countriesText}.`;
+
+  children.push(new Paragraph({ alignment:AlignmentType.JUSTIFIED, spacing:{after:200,before:60}, children:[new TextRun({text:body,size:22,font:'Arial'})] }));
+
+  const duration = isEs
+    ? `El presente mandato tendrá vigencia desde el ${f.startDate} hasta el ${f.endDate}, pudiendo ser renovado por acuerdo expreso de ambas partes.`
+    : `This mandate shall be valid from ${f.startDate} until ${f.endDate}, and may be renewed by express agreement of both parties.`;
+
+  children.push(new Paragraph({ alignment:AlignmentType.JUSTIFIED, spacing:{after:300}, children:[new TextRun({text:duration,size:22,font:'Arial'})] }));
+  children.push(hr());
+
+  children.push(par(isEs?'FIRMA':'SIGNATURE', { bold:true, size:24, spaceAfter:160 }));
+  children.push(par(isEs?`Firmado en ________________, a ${f.signDate}`:`Signed in ________________, on ${f.signDate}`, { spaceAfter:400 }));
+  children.push(new Paragraph({ spacing:{after:80}, children:[new TextRun({text:'_____________________________          _____________________________',size:22,font:'Arial'})] }));
+  children.push(new Paragraph({ children:[
+    new TextRun({text:name,bold:true,size:22,font:'Arial'}),
+    new TextRun({text:'                              HM Football Sport Management',size:22,font:'Arial'})
+  ]}));
+  children.push(new Paragraph({ spacing:{after:0}, children:[
+    new TextRun({text:isEs?'El jugador':'The player',size:20,font:'Arial',color:'666666'}),
+    new TextRun({text:'                                          '+(isEs?'El representante':'The representative'),size:20,font:'Arial',color:'666666'})
+  ]}));
+
+  const doc = new Document({
+    styles:{ default:{ document:{ run:{ font:'Arial', size:22 }}}},
+    sections:[{ properties:{ page:{ size:{width:11906,height:16838}, margin:{top:1440,right:1440,bottom:1440,left:1440} }}, children }]
+  });
+
+  const blob = await Packer.toBlob(doc);
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `mandato_${(p.lastName||'jugador').replace(/\s+/g,'_')}_${new Date().toISOString().slice(0,10)}.docx`;
+  document.body.appendChild(a); a.click();
+  setTimeout(()=>{ document.body.removeChild(a); URL.revokeObjectURL(url); },1000);
+}
+</script>
+</body>
+</html>
